@@ -10,6 +10,11 @@ export default function PrivacyPage() {
         search, and watchlists, and measure product usage (downloads, explore events).
       </p>
       <p>
+        When you use the study assistant, your messages and the question you are on go to an AI
+        provider through OpenRouter to write the answer. We keep a daily count of your requests, not
+        the conversation. Typed searches are sent to OpenRouter too, and saved in your search history.
+      </p>
+      <p>
         We do not sell personal data. Usage events are for product validation only.
       </p>
       <p className="text-sm text-muted">{DISCLAIMER}</p>

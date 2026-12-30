@@ -38,6 +38,9 @@ export async function signInWithGoogle() {
     alert("Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and ANON_KEY.");
     return;
   }
+  // Remembered in a cookie because sign-in only returns to one fixed address.
+  const here = window.location.pathname + window.location.search;
+  document.cookie = `after_sign_in=${encodeURIComponent(here)}; path=/; max-age=600; samesite=lax`;
   await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {

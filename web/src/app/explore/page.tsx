@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead } from "@/components/PageHead";
 import { QuestionListItem } from "@/components/QuestionCard";
+import { RelatedResults } from "@/components/RelatedResults";
 import { SignInGate } from "@/components/SignInGate";
 import { loadQuestions } from "@/lib/data";
 import { MBBS_SUBJECTS } from "@/lib/types";
@@ -83,12 +84,20 @@ export default async function ExploreIndexPage({
           <div className="ledger">
             <p className="py-6 text-ink-2">
               {filtered
-                ? "No question contains those words. Try one term, or a different spelling."
+                ? "No question contains those exact words."
                 : "Questions could not be loaded."}
             </p>
           </div>
         )}
       </section>
+      {needle && !sp.topic && (
+        <RelatedResults
+          key={`${needle}|${sp.subject ?? ""}`}
+          text={sp.q!.trim()}
+          subject={sp.subject || undefined}
+          exclude={list.map((q) => q.qid)}
+        />
+      )}
       <Link href="/subjects" className="link w-fit">
         Browse by subject
       </Link>

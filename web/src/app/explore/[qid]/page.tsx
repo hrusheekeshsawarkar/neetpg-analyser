@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChatPanel } from "@/components/ChatPanel";
 import { PageHead } from "@/components/PageHead";
 import { QuestionSheet } from "@/components/QuestionSheet";
 import { SimilarPanel } from "@/components/SimilarPanel";
 import { getQuestion } from "@/lib/data";
+import { correctOption } from "@/lib/question-options";
 import { subjectToSlug } from "@/lib/types";
 
 export default async function ExploreQuestionPage({
@@ -41,7 +43,10 @@ export default async function ExploreQuestionPage({
         </p>
       </PageHead>
       <div className="grid items-start gap-x-16 gap-y-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <QuestionSheet key={qid} q={q} />
+        <div className="grid gap-16">
+          <QuestionSheet key={qid} q={q} />
+          <ChatPanel key={`chat-${qid}`} qid={qid} hasKey={Boolean(correctOption(q))} />
+        </div>
         <SimilarPanel qid={qid} />
       </div>
     </div>

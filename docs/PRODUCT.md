@@ -92,7 +92,7 @@ Env (see root `.env.example` + `web/.env.example`):
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (web; the second takes the publishable key)
 - `SUPABASE_SERVICE_ROLE_KEY` (web, server only; searches and packs are read with it)
 - `OPENROUTER_API_KEY` (embeddings, in both places)
-- `AI_DAILY_LIMIT_PER_USER`, `AI_DAILY_BUDGET_USD` (web; checked before each paid request)
+- `AI_DAILY_LIMIT_PER_USER`, `AI_CHAT_DAILY_LIMIT`, `AI_DAILY_BUDGET_USD` (web; checked before each paid request)
 
 Schema lives in `web/supabase/migrations/`. Question and pack tables are closed to browsers; only the server reads them.
 

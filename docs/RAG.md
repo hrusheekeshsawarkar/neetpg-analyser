@@ -93,3 +93,15 @@ After pipeline adds years: seed → embed → spot-check `/explore/[qid]`.
 ## v1.5+ Python retrieval
 
 Same HTTP contract; swap RPC for a service that does custom BM25 + medical synonyms + optional rerank. Next.js stays the product edge.
+
+## Study chat
+
+`POST /api/chat` (`web/src/lib/chat.ts`) answers about one stored question at a time.
+
+- The browser sends only the `qid` and the messages. The question, key, recalled explanation, similar questions and topic year counts are loaded on the server.
+- The model may cite only the six similar questions it is given, as `[n]`; the panel drops any other number.
+- No answer key: the reply opens with "Best answer:" and the panel labels it "AI answer, not verified".
+- A request for a hint adds `HINT_RULES`, which keep the answer out of the reply.
+- Limits: sign-in, `AI_CHAT_DAILY_LIMIT` messages per person, and the shared `AI_DAILY_BUDGET_USD`. The estimate is replaced by the real price after each reply.
+- Model: `CHAT_MODEL`, default `anthropic/claude-haiku-5.5` through OpenRouter, about $0.0005 a reply.
+- Conversations are not stored.

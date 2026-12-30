@@ -49,7 +49,7 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={() => (user ? signOut() : signInWithGoogle())}
-              className="btn btn-quiet"
+              className="btn btn-quiet max-sm:hidden"
             >
               {user ? "Sign out" : "Sign in"}
             </button>
@@ -81,6 +81,15 @@ export function SiteHeader() {
             {l.label}
           </Link>
         ))}
+        {configured && !loading && (
+          <button
+            type="button"
+            onClick={() => (user ? signOut() : signInWithGoogle())}
+            className="btn btn-quiet mt-4 w-full sm:hidden"
+          >
+            {user ? "Sign out" : "Sign in"}
+          </button>
+        )}
       </nav>
     </header>
   );

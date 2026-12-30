@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { AI_REFUSAL_MESSAGE, embedQuery } from "@/lib/ai";
 import { getQuestion } from "@/lib/data";
 import { localSimilar } from "@/lib/local-similar";
+import { SIMILAR_COUNT, similarToQuestion, type SimilarQuestion } from "@/lib/similar";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSessionUser } from "@/lib/supabase/server";
 
@@ -52,18 +53,30 @@ export async function POST(request: Request) {
         embedding = result.embedding;
       }
 
-      const { data, error } = await admin.rpc("match_questions_hybrid", {
-        query_text: text ?? null,
-        query_embedding: embedding ? JSON.stringify(embedding) : null,
-        source_qid: qid ?? null,
-        match_count: k,
-        filter_subject: filters.subject || null,
-        year_min: filters.year_min ?? null,
-        year_max: filters.year_max ?? null,
-      });
-      if (error) console.error("Hybrid search failed", error);
+      const plain =
+        qid && !text && !filters.subject && filters.year_min == null && filters.year_max == null;
+      let data: SimilarQuestion[] = [];
+      try {
+        if (plain && k <= SIMILAR_COUNT) {
+          data = (await similarToQuestion(qid)).slice(0, k);
+        } else {
+          const result = await admin.rpc("match_questions_hybrid", {
+            query_text: text ?? null,
+            query_embedding: embedding ? JSON.stringify(embedding) : null,
+            source_qid: qid ?? null,
+            match_count: k,
+            filter_subject: filters.subject || null,
+            year_min: filters.year_min ?? null,
+            year_max: filters.year_max ?? null,
+          });
+          if (result.error) throw new Error(result.error.message);
+          data = result.data ?? [];
+        }
+      } catch (e) {
+        console.error("Hybrid search failed", e);
+      }
 
-      if (data?.length) {
+      if (data.length) {
         // Logged once the response is sent, so it adds no waiting time.
         after(async () => {
           const { error: logError } = await admin.from("explore_events").insert({

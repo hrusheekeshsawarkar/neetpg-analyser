@@ -76,19 +76,25 @@ Show correct option on explore / similar results when `answer` is present. Empty
 After any merge / classify / report regen:
 
 ```bash
-# 1. Apply schema once (Supabase SQL editor or psql)
+# 1. Apply schema changes, if any (preview first)
+(cd web && npx supabase db push --dry-run && npx supabase db push)
+
 # 2. Seed structured data
 python analysis/sync/seed_supabase.py
 
-# 3. Embed new / missing rows (needs OPENAI_API_KEY or configured embed provider)
+# 3. Embed new / missing rows through OpenRouter
 python analysis/sync/embed_questions.py
 ```
 
 Env (see root `.env.example` + `web/.env.example`):
 
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (sync scripts)
-- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (web)
-- `OPENAI_API_KEY` (embeddings)
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (web; the second takes the publishable key)
+- `SUPABASE_SERVICE_ROLE_KEY` (web, server only; searches and packs are read with it)
+- `OPENROUTER_API_KEY` (embeddings, in both places)
+- `AI_DAILY_LIMIT_PER_USER`, `AI_DAILY_BUDGET_USD` (web; checked before each paid request)
+
+Schema lives in `web/supabase/migrations/`. Question and pack tables are closed to browsers; only the server reads them.
 
 ## Success metrics
 

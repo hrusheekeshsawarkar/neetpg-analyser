@@ -33,11 +33,11 @@ Optional CDN override: set `NEXT_PUBLIC_QUESTION_IMAGES_BASE_URL` if figures are
 ## Supabase
 
 1. Create a project; enable Google Auth.
-2. Run [`../analysis/sync/schema.sql`](../analysis/sync/schema.sql) in the SQL editor.
+2. Log in and link with `npx supabase login` and `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
 3. Set `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` in the repo root `.env`.
 4. `python ../analysis/sync/seed_supabase.py`
 5. `python ../analysis/sync/embed_questions.py`
-6. Set `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
+6. Copy `.env.example` to `.env.local` and fill it in. Set the same values in Vercel.
 
 ## Routes
 

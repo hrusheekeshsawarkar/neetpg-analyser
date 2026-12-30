@@ -28,22 +28,15 @@ Question: {question_text}
 Options: A) {option_1} B) {option_2} C) {option_3} D) {option_4}
 ```
 
-- Model (default): `text-embedding-3-small` (1536 dims) via OpenAI.
-- Store in `questions.embedding vector(1536)`.
-- Re-embed only rows where `embedding IS NULL` (or force `--all`).
+- Model: `openai/text-embedding-3-small` (1536 dims) through OpenRouter.
+- Stored in `questions.embedding halfvec(1536)` with an HNSW cosine index. Half precision keeps it inside the Supabase free tier.
+- Vectors are cached locally by a hash of the text, so reruns only pay for new or changed questions.
 
 ## Sparse index
 
-Generated column / trigger maintains `search_tsv`:
+`search_tsv` is a generated column: topic, concept and subject (weight A), question (B), options (C).
 
-```sql
-setweight(to_tsvector('english', coalesce(topic_clean,'')), 'A') ||
-setweight(to_tsvector('english', coalesce(concept,'')), 'A') ||
-setweight(to_tsvector('english', coalesce(question_text,'')), 'B') ||
-setweight(to_tsvector('english', coalesce(option_1,'') || ' ' || ...), 'C')
-```
-
-Query with `plainto_tsquery('english', $q)` and `ts_rank_cd`.
+A query matches questions containing any of its 16 rarest words, scored by how rare the matched words are (`search_terms` holds the counts and is refreshed after each seed). Requiring every word found almost nothing for full-question queries.
 
 ## Hybrid fusion (RRF)
 
@@ -53,8 +46,8 @@ For each candidate from dense top-N and sparse top-N:
 score = 1/(60 + rank_dense) + 1/(60 + rank_sparse)
 ```
 
-- Exclude self `qid`.
-- Hard filters (optional): `subject_clean`, `topic_clean`, `year`, `ask_type`.
+- Exclude self `qid`, and copies with the same wording from the same year. Each wording appears once.
+- Hard filters (optional): `subject_clean`, `year`.
 - Soft signal in UI: badge **same topic** vs **cross-topic**.
 
 Exposed as Supabase RPC `match_questions_hybrid(...)`.
@@ -69,7 +62,7 @@ Exposed as Supabase RPC `match_questions_hybrid(...)`.
 
 - If `qid`: use that row’s embedding + stem text for FTS.
 - If `text` only: embed on the fly (server) + FTS on text.
-- Rate-limit by `auth.uid()`.
+- Typed queries cost money, so `ai_reserve` checks a daily limit per user and a daily budget for the site first. Searches from an existing question use its stored vector and are free.
 
 ## Failure modes
 

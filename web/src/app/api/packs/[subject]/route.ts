@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { loadPackMarkdown } from "@/lib/data";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 
 export async function GET(
@@ -23,7 +24,11 @@ export async function GET(
         user_id: user.id,
         subject_slug: slug,
       });
-      const { data } = await supabase
+    }
+    // Packs are readable only by the server, so the sign-in check above holds.
+    const admin = createAdminClient();
+    if (admin) {
+      const { data } = await admin
         .from("subject_packs")
         .select("markdown,subject_name")
         .eq("subject_slug", slug)

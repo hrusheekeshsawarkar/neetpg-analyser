@@ -17,7 +17,7 @@
 - Subjects remapped to taught list via `mbbs_taxonomy.py` (Medicine / Surgery / OBG / …)
 - Reports: `next_exam_priorities.md`, `subjects/*.md`, drift / due / overlaps
 - Plots under `analysis/plots/`
-- Active LLM: set `LLM_PROVIDER` in `.env` (`bht` recommended for bulk; OpenAI `gpt-5.6-luna` for speed/cost; OpenRouter free is slow)
+- Active LLM: set `LLM_PROVIDER` in `.env` (use `openrouter` for now, for labeling and embeddings; do not use the BHT keys)
 
 ## Agent roles
 
@@ -87,7 +87,7 @@ OBG, Pediatrics, Anaesthesia, Orthopedics, Radiology, Psychiatry, Dermatology
 
 ## LLM notes
 
-- Prefer **small batches (2–4)** + many workers for BHT / OpenAI
+- Prefer **small batches (2–4)** + many workers
 - Don’t trust raw JSON — use `extract_json` / try-except
 - `LLM_PROVIDER` is exclusive (no silent Gemini fallback unless re-enabled)
 - Checkpoint every few batches to `llm_classify_checkpoint.json` **and** `merged_questions.json`
@@ -108,7 +108,7 @@ OBG, Pediatrics, Anaesthesia, Orthopedics, Radiology, Psychiatry, Dermatology
 2. Finish residual `needs_label` (~100–150) 
 3. Tighten topic consolidation (force syllabus-only where safe) 
 4. Keep reports regenerated after any merge; refresh product mirror via `python analysis/sync/seed_supabase.py --local-only`
-5. Product (`web/`): configure Supabase Google Auth + run `schema.sql` / seed / embed for live hybrid RAG
+5. Product (`web/`): configure Supabase Google Auth, then push migrations / seed / embed for live hybrid RAG (see `docs/PRODUCT.md`)
 6. Do **not** commit `.env` or API keys
 
 See `docs/PRODUCT.md` and `docs/RAG.md` for the live front-end + hybrid retrieval design.

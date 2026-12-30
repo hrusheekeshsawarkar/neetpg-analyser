@@ -34,10 +34,10 @@ export const SCORE_WEIGHTS = [
 ] as const;
 
 export const SCORE_BANDS = [
-  { band: "Must", min: 70, color: "#f07178" },
-  { band: "High", min: 45, color: "#f0b429" },
-  { band: "Medium", min: 25, color: "#2dd4bf" },
-  { band: "Low", min: 0, color: "#5a7a82" },
+  { band: "Must", min: 70 },
+  { band: "High", min: 45 },
+  { band: "Medium", min: 25 },
+  { band: "Low", min: 0 },
 ] as const;
 
 export const SCORE_BLURB =

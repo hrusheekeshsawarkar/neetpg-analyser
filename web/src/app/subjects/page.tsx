@@ -1,39 +1,56 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { FadeIn } from "@/components/Motion";
-import { loadTopicStats } from "@/lib/data";
+import { PageHead } from "@/components/PageHead";
+import { loadSubjectTotals, loadTopicStats } from "@/lib/data";
 import { MBBS_SUBJECTS, subjectToSlug } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Subjects | NEET PG Priorities" };
 
 export default function SubjectsIndexPage() {
   const stats = loadTopicStats();
-  const bySubject = Object.fromEntries(
-    MBBS_SUBJECTS.map((s) => [
-      s,
-      stats.filter((t) => t.primary_subject === s).length,
-    ]),
-  );
+  const totals = loadSubjectTotals();
+  const rows = MBBS_SUBJECTS.map((s) => {
+    const topics = stats.filter((t) => t.primary_subject === s);
+    return {
+      name: s,
+      questions: totals.find((t) => t.subject === s)?.question_count ?? 0,
+      topics: topics.length,
+      must: topics.filter((t) => t.priority_band === "Must").length,
+      due: topics.filter((t) => t.due_for_return).length,
+    };
+  });
 
   return (
-    <div className="space-y-6">
-      <FadeIn>
-        <h1 className="font-display text-3xl font-semibold">Subjects</h1>
-        <p className="mt-2 text-sm text-[var(--muted)]">
-          Frequency-ranked topics, due-for-return strips, and ask-type mix per taught subject.
-        </p>
-      </FadeIn>
-      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-        {MBBS_SUBJECTS.map((s) => (
-          <Link
-            key={s}
-            href={`/subjects/${subjectToSlug(s)}`}
-            className="surface rounded-xl p-4 transition hover:border-[var(--accent)]/40"
-          >
-            <div className="font-display text-lg font-semibold">{s}</div>
-            <div className="mt-1 text-sm text-[var(--muted)]">
-              {bySubject[s] || 0} scored topics
-            </div>
-          </Link>
-        ))}
-      </div>
+    <div className="grid gap-10">
+      <PageHead title="Subjects">
+        <p>Open a subject for its ranked topics, what its questions ask for, and topics that may be due.</p>
+      </PageHead>
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th className="text-right">Questions</th>
+            <th className="hidden text-right sm:table-cell">Scored topics</th>
+            <th className="text-right">Must-study</th>
+            <th className="hidden text-right sm:table-cell">Possibly due</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <th scope="row">
+                <Link href={`/subjects/${subjectToSlug(r.name)}`} className="row-link text-lg">
+                  {r.name}
+                </Link>
+              </th>
+              <td className="num text-right">{r.questions.toLocaleString("en-IN")}</td>
+              <td className="num hidden text-right text-muted sm:table-cell">{r.topics}</td>
+              <td className="num text-right">{r.must}</td>
+              <td className="num hidden text-right text-muted sm:table-cell">{r.due}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

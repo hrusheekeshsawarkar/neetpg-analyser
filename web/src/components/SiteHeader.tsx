@@ -1,74 +1,96 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { signInWithGoogle, signOut, useUser } from "@/lib/auth";
-import { motion } from "framer-motion";
 
 const links = [
   { href: "/priorities", label: "Priorities" },
-  { href: "/insights", label: "Insights" },
   { href: "/subjects", label: "Subjects" },
+  { href: "/explore", label: "Questions" },
+  { href: "/insights", label: "Insights" },
   { href: "/overlaps", label: "Overlaps" },
   { href: "/drift", label: "Drift" },
-  { href: "/explore", label: "Explore" },
   { href: "/packs", label: "Packs" },
 ];
 
 export function SiteHeader() {
   const { user, loading, configured } = useUser();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(7,21,26,0.85)] backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" className="font-display text-lg font-semibold tracking-tight">
-          <span className="text-[var(--accent)]">NEET PG</span> Priorities
+    <header className="sticky top-0 z-[var(--z-sticky-nav)] border-b border-ink bg-paper">
+      <div className="container-page flex min-h-16 items-center justify-between gap-6">
+        <Link href="/" className="whitespace-nowrap text-lg font-bold tracking-tight">
+          NEET PG Priorities
         </Link>
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className="rounded-md px-2.5 py-1.5 text-sm text-[var(--muted)] transition hover:bg-white/5 hover:text-[var(--ink)]"
+              aria-current={isActive(l.href) ? "page" : undefined}
+              className="rounded-[10px] px-3 py-2 text-[0.9375rem] text-ink-2 transition-colors hover:bg-paper-2 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
             >
               {l.label}
             </Link>
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          {!configured ? (
-            <span className="text-xs text-[var(--muted)]">Local mode</span>
-          ) : loading ? (
-            <span className="text-xs text-[var(--muted)]">…</span>
-          ) : user ? (
-            <motion.button
-              whileTap={{ scale: 0.97 }}
-              onClick={() => signOut()}
-              className="rounded-md border border-[var(--line)] px-3 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+          <ThemeToggle />
+          {configured && !loading && (
+            <button
+              type="button"
+              onClick={() => (user ? signOut() : signInWithGoogle())}
+              className="btn btn-quiet max-sm:hidden"
             >
-              Sign out
-            </motion.button>
-          ) : (
-            <motion.button
-              whileTap={{ scale: 0.97 }}
-              onClick={() => signInWithGoogle()}
-              className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[#042f2e]"
-            >
-              Google sign-in
-            </motion.button>
+              {user ? "Sign out" : "Sign in"}
+            </button>
           )}
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            onClick={() => setOpen((v) => !v)}
+            className="btn btn-quiet lg:hidden"
+          >
+            {open ? "Close" : "Menu"}
+          </button>
         </div>
       </div>
-      <div className="flex gap-2 overflow-x-auto border-t border-[var(--line)] px-4 py-2 md:hidden">
+      <nav
+        id="mobile-nav"
+        aria-label="Main"
+        hidden={!open}
+        className="container-page border-t border-rule pb-4 lg:hidden"
+      >
         {links.map((l) => (
           <Link
             key={l.href}
             href={l.href}
-            className="whitespace-nowrap rounded-md bg-white/5 px-2.5 py-1 text-xs text-[var(--muted)]"
+            aria-current={isActive(l.href) ? "page" : undefined}
+            className="block border-b border-rule-2 py-3 aria-[current=page]:font-semibold aria-[current=page]:text-accent"
           >
             {l.label}
           </Link>
         ))}
-      </div>
+        {configured && !loading && (
+          <button
+            type="button"
+            onClick={() => (user ? signOut() : signInWithGoogle())}
+            className="btn btn-quiet mt-4 w-full sm:hidden"
+          >
+            {user ? "Sign out" : "Sign in"}
+          </button>
+        )}
+      </nav>
     </header>
   );
 }

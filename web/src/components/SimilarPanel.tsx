@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { QuestionCard } from "@/components/QuestionCard";
+import { QuestionBrief } from "@/components/QuestionCard";
 import { SignInGate } from "@/components/SignInGate";
 import { useUser } from "@/lib/auth";
 import type { QuestionRow } from "@/lib/types";
@@ -16,9 +16,8 @@ type SimilarRow = QuestionRow & {
 export function SimilarPanel({ qid }: { qid: string }) {
   const { user, configured } = useUser();
   const [rows, setRows] = useState<SimilarRow[]>([]);
-  const [meta, setMeta] = useState<string>("");
   const [error, setError] = useState<string>("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const allowLocal =
@@ -37,12 +36,9 @@ export function SimilarPanel({ qid }: { qid: string }) {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Similar search failed");
-        if (!cancelled) {
-          setRows(data.results || []);
-          setMeta(data.mode || "");
-        }
+        if (!cancelled) setRows(data.results || []);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Failed");
+        if (!cancelled) setError(e instanceof Error ? e.message : "Similar search failed");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -53,40 +49,43 @@ export function SimilarPanel({ qid }: { qid: string }) {
   }, [qid, user, configured]);
 
   return (
-    <SignInGate soft={false} message="Sign in to retrieve similar past questions for this stem.">
-      <div className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-display text-lg font-semibold">Similar past questions</h2>
-          {meta && <span className="text-xs text-[var(--muted)]">mode: {meta}</span>}
-        </div>
-        {loading && <p className="text-sm text-[var(--muted)]">Retrieving…</p>}
-        {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
-        <ul className="space-y-3">
-          {rows.map((r) => (
-            <li key={r.qid}>
-              <QuestionCard
-                q={r}
-                showAnswers
-                href={`/explore/${r.qid}`}
-                meta={
-                  <>
-                    {r.same_topic ? (
-                      <span className="badge badge-same">Same topic</span>
+    <section className="grid gap-4" aria-busy={loading}>
+      <h2>Similar past questions</h2>
+      <SignInGate message="Sign in to find past questions like this one.">
+        {error ? (
+          <p className="text-error">{error}. Reload the page to try again.</p>
+        ) : loading ? (
+          <ul className="ledger" aria-label="Finding similar questions">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i} className="grid gap-2 py-4">
+                <span className="block h-4 w-32 bg-paper-3" />
+                <span className="block h-4 w-full bg-paper-3" />
+                <span className="block h-4 w-2/3 bg-paper-3" />
+              </li>
+            ))}
+          </ul>
+        ) : rows.length === 0 ? (
+          <p className="text-muted">No similar questions found.</p>
+        ) : (
+          <ul className="ledger">
+            {rows.map((r) => (
+              <li key={r.qid}>
+                <QuestionBrief
+                  q={r}
+                  answer
+                  meta={
+                    r.same_topic ? (
+                      <span className="tag tag-in">Same topic</span>
                     ) : (
-                      <span className="badge badge-cross">Cross-topic</span>
-                    )}
-                    {r.rrf_score != null && (
-                      <span className="text-[10px] text-[var(--muted)]">
-                        score {Number(r.rrf_score).toFixed(3)}
-                      </span>
-                    )}
-                  </>
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      </div>
-    </SignInGate>
+                      <span className="tag">{r.topic_clean || r.subject_clean}</span>
+                    )
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </SignInGate>
+    </section>
   );
 }

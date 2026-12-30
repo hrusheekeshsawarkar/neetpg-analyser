@@ -25,7 +25,7 @@ neetpg-analyser/
 ├── web/                         # Next.js + Supabase front end
 ├── neet-pg-papers/              # Source PDFs
 └── analysis/
-    ├── sync/                    # schema.sql, seed + embed → Supabase
+    ├── sync/                    # seed + embed → Supabase (schema: web/supabase/migrations)
     ├── extract_*.py
     ├── … pipeline scripts …
     ├── data/merged_questions.json
@@ -46,11 +46,11 @@ cd web && npm install && npm run dev
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -U pip pdfplumber pandas matplotlib seaborn numpy
-cp .env.example .env   # set BHT_LLM_KEY and/or OPENAI / OPENROUTER / GEMINI
+pip install -U pip pdfplumber pandas matplotlib seaborn numpy supabase openai
+cp .env.example .env   # set OPENROUTER_API_KEY
 ```
 
-`LLM_PROVIDER` in `.env` is **exclusive** (`bht` | `openai` | `openrouter`).
+`LLM_PROVIDER` in `.env` is **exclusive** (`openrouter` | `openai` | `bht`); use `openrouter` for now.
 
 ## Pipeline
 

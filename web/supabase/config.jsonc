@@ -1,0 +1,31 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Only settings listed here are pushed; everything else on the hosted
+  // project stays as it is. Preview with: npx supabase config diff
+  "project_id": "neetpg",
+
+  "db": { "major_version": 17 },
+
+  "auth": {
+    "site_url": "https://neetpg-priorities.vercel.app",
+    "additional_redirect_urls": [
+      "https://neetpg-priorities.vercel.app/auth/callback",
+      "http://localhost:3000/auth/callback"
+    ],
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+
+    // Google only. Open email signup would let one person create many
+    // accounts and get around the daily AI limit.
+    "email": { "enabled": false },
+
+    "external": {
+      "google": {
+        "enabled": true,
+        // Both values live in web/supabase/.env, which git ignores.
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+      }
+    }
+  }
+}

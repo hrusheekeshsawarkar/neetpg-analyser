@@ -1,0 +1,42 @@
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms; --dur-short: 220ms;
+  --container: 1200px; --gutter: 40px;
+  --z-raised: 10; --z-dropdown: 100; --z-sticky-nav: 300;
+
+  --color-paper: oklch(99.5% 0.003 100); --color-paper-2: oklch(97% 0.004 100); --color-paper-3: oklch(94% 0.006 100);
+  --color-ink: oklch(16% 0 0); --color-ink-2: oklch(28% 0 0); --color-muted: oklch(44% 0 0);
+  --color-rule: oklch(89% 0.004 100); --color-rule-2: oklch(93.5% 0.003 100);
+  --color-accent: oklch(50% 0.095 188); --color-accent-ink: oklch(99.5% 0.003 100);
+  --color-accent-soft: oklch(93% 0.05 190); --color-accent-soft-ink: oklch(27% 0.045 190);
+  --color-error: oklch(52% 0.19 27);
+  --color-focus: oklch(50% 0.095 188);
+
+  /* the 3D canvas cannot parse oklch, so it reads these */
+  --viz-ground: #fdfdfb; --viz-subject: #3a3a3a; --viz-topic: #1f7f78; --viz-edge: #a3a39f; --viz-edge-hot: #0f6b64;
+
+  --font-display: var(--font-epilogue), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-outlier: var(--font-plex-mono), ui-monospace, monospace;
+  --radius-card: 12px; --radius-control: 10px; --radius-pill: 999px;
+  --shadow-float: 0 20px 40px oklch(20% 0 0 / 0.16);
+  --tracking-display: -0.035em; --display-weight: 700;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(17% 0.003 190); --color-paper-2: oklch(21% 0.004 190); --color-paper-3: oklch(26% 0.005 190);
+  --color-ink: oklch(95% 0.002 100); --color-ink-2: oklch(87% 0.003 100); --color-muted: oklch(71% 0.004 100);
+  --color-rule: oklch(33% 0.005 190); --color-rule-2: oklch(26% 0.005 190);
+  --color-accent: oklch(77% 0.105 188); --color-accent-ink: oklch(17% 0.02 190);
+  --color-accent-soft: oklch(33% 0.055 190); --color-accent-soft-ink: oklch(92% 0.05 190);
+  --color-error: oklch(74% 0.14 27);
+  --color-focus: oklch(77% 0.105 188);
+  --viz-ground: #0f1111; --viz-subject: #f0f0ee; --viz-topic: #4fbdb3; --viz-edge: #5d6463; --viz-edge-hot: #7fe0d6;
+  --shadow-float: 0 20px 40px oklch(5% 0 0 / 0.5);
+}
+
+@media (max-width: 60rem) { :root { --gutter: 24px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; } }

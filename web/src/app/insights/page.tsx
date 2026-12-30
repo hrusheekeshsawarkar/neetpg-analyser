@@ -1,12 +1,11 @@
-import { FadeIn } from "@/components/Motion";
+import { PageHead } from "@/components/PageHead";
+import { PriorityList } from "@/components/PriorityList";
 import { ScoreMethodology } from "@/components/ScoreMethodology";
 import { ShareCardButton } from "@/components/ShareCardButton";
 import {
+  AskTypeHeatmap,
   ConceptBars,
-  ImportanceBandBars,
-  StackedAskTypeChart,
   SubjectShareChart,
-  TopicScoreChart,
   YearSubjectHeatmap,
 } from "@/components/viz/Charts";
 import {
@@ -15,10 +14,11 @@ import {
   loadSubjectTotals,
   loadTopicStats,
   loadYearSubjectMatrix,
+  withYearStrip,
 } from "@/lib/data";
 
 export const metadata = {
-  title: "Insights & infographics — NEET PG Priorities",
+  title: "Insights | NEET PG Priorities",
   description:
     "Interactive charts: subject share, year mix, ask-types, topic importance, and high-yield concepts from memory-based past papers.",
 };
@@ -46,31 +46,16 @@ export default function InsightsPage() {
   const nQ = totals.reduce((a, t) => a + t.question_count, 0);
 
   return (
-    <div className="space-y-8">
-      <FadeIn>
-        <p className="text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-          Infographics
+    <div className="grid gap-20">
+      <PageHead
+        title={`Patterns in ${nQ > 0 ? nQ.toLocaleString("en-IN") : "18k+"} past questions`}
+        actions={<ShareCardButton kind="priorities" />}
+      >
+        <p>
+          Which subjects carry the paper, how the mix has moved since 2010, and what each subject
+          tends to ask for. Memory-based sources only.
         </p>
-        <h1 className="font-display mt-2 text-3xl font-semibold md:text-4xl">
-          Insights from {nQ > 0 ? nQ.toLocaleString() : "18k+"} past questions
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
-          Interactive versions of the analysis plots — subject volume, year mix, how questions
-          are asked, and cleaned high-yield concepts. Memory-based sources only.
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <ScoreMethodology />
-          <ShareCardButton kind="priorities" />
-        </div>
-      </FadeIn>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <SubjectShareChart data={totals} />
-        <TopicScoreChart
-          data={topics.slice(0, 18)}
-          title="Highest-importance topics"
-        />
-      </div>
+      </PageHead>
 
       <YearSubjectHeatmap
         years={yearSubj.years}
@@ -78,18 +63,18 @@ export default function InsightsPage() {
         matrix={yearSubj.matrix}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <StackedAskTypeChart data={askShare} />
-        <ImportanceBandBars
-          data={topics.slice(0, 20).map((t) => ({
-            topic: t.topic,
-            primary_subject: t.primary_subject,
-            importance_score: t.importance_score,
-            priority_band: t.priority_band,
-            question_count: t.question_count,
-          }))}
-        />
+      <div className="grid gap-x-16 gap-y-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <SubjectShareChart data={totals} />
+        <section className="grid min-w-0 content-start gap-6">
+          <div className="grid gap-4">
+            <h2>Highest-importance topics</h2>
+            <ScoreMethodology />
+          </div>
+          <PriorityList rows={withYearStrip(topics.slice(0, 18))} />
+        </section>
       </div>
+
+      <AskTypeHeatmap data={askShare} />
 
       {conceptGroups.length > 0 && <ConceptBars groups={conceptGroups} />}
     </div>

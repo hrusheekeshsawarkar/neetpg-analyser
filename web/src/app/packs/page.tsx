@@ -1,29 +1,28 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { FadeIn } from "@/components/Motion";
+import { PageHead } from "@/components/PageHead";
 import { MBBS_SUBJECTS, subjectToSlug } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Revision packs | NEET PG Priorities" };
 
 export default function PacksIndexPage() {
   return (
-    <div className="space-y-6">
-      <FadeIn>
-        <h1 className="font-display text-3xl font-semibold">Revision packs</h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
-          Per-subject markdown packs generated from the analysis pipeline. Download is gated
-          behind Google sign-in when Supabase Auth is configured.
+    <div className="grid gap-10">
+      <PageHead title="Revision packs">
+        <p>
+          One sheet per subject: the syllabus map, must-study topics, and the concepts asked most.
+          Read it here or download it.
         </p>
-      </FadeIn>
-      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+      </PageHead>
+      <ul className="grid border-t border-ink sm:grid-cols-2 sm:gap-x-16">
         {MBBS_SUBJECTS.map((s) => (
-          <Link
-            key={s}
-            href={`/packs/${subjectToSlug(s)}`}
-            className="surface rounded-xl p-4 transition hover:border-[var(--accent)]/40"
-          >
-            <div className="font-display font-semibold">{s}</div>
-            <div className="mt-1 text-xs text-[var(--muted)]">View & download</div>
-          </Link>
+          <li key={s} className="border-b border-rule">
+            <Link href={`/packs/${subjectToSlug(s)}`} className="row-link block py-3 text-lg">
+              {s}
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

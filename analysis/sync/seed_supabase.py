@@ -9,6 +9,7 @@ Requires:
 Usage:
   python analysis/sync/seed_supabase.py
   python analysis/sync/seed_supabase.py --skip-questions
+  python analysis/sync/seed_supabase.py --remote-only   # leave local web files alone
 """
 
 from __future__ import annotations
@@ -91,44 +92,58 @@ def chunked(items: list, size: int):
         yield items[i : i + size]
 
 
-def upsert_questions(client, path: Path) -> int:
-    rows = json.loads(path.read_text())
-    payload = []
-    for row in rows:
+def question_rows(path: Path) -> list[dict]:
+    """Rows for the questions table, one per qid.
+
+    A few source rows share a qid (same paper, number and stem). Keep the copy
+    that has an answer key, since Postgres rejects duplicates within one upsert.
+    """
+    by_qid: dict[str, dict] = {}
+    for row in json.loads(path.read_text()):
         qtext = row.get("question_text") or ""
-        payload.append(
-            {
-                "qid": make_qid(row),
-                "question_number": str(row.get("question_number") or "") or None,
-                "year": row.get("year"),
-                "exam": row.get("exam"),
-                "shift": str(row.get("shift") or "") or None,
-                "source": row.get("source"),
-                "subject": row.get("subject"),
-                "subject_clean": row.get("subject_clean") or row.get("subject"),
-                "topic": row.get("topic"),
-                "topic_clean": row.get("topic_clean") or row.get("topic"),
-                "topics": row.get("topics") or [],
-                "secondary_subjects": row.get("secondary_subjects") or [],
-                "subtopic": row.get("subtopic"),
-                "concept": row.get("concept"),
-                "ask_type": row.get("ask_type"),
-                "label_source": row.get("label_source"),
-                "question_text": qtext,
-                "option_1": row.get("option_1"),
-                "option_2": row.get("option_2"),
-                "option_3": row.get("option_3"),
-                "option_4": row.get("option_4"),
-                "answer_key": str(row.get("answer") or "") or None,
-                "answer_note": row.get("answer_note"),
-                "has_image_ref": has_image_ref(qtext),
-            }
-        )
+        images = public_image_paths(row)
+        out = {
+            "qid": make_qid(row),
+            "question_number": str(row.get("question_number") or "") or None,
+            "year": row.get("year"),
+            "exam": row.get("exam"),
+            "shift": str(row.get("shift") or "") or None,
+            "source": row.get("source"),
+            "subject": row.get("subject"),
+            "subject_clean": row.get("subject_clean") or row.get("subject"),
+            "topic": row.get("topic"),
+            "topic_clean": row.get("topic_clean") or row.get("topic"),
+            "topics": row.get("topics") or [],
+            "secondary_subjects": row.get("secondary_subjects") or [],
+            "subtopic": row.get("subtopic"),
+            "concept": row.get("concept"),
+            "ask_type": row.get("ask_type"),
+            "label_source": row.get("label_source"),
+            "question_text": qtext,
+            "option_1": row.get("option_1"),
+            "option_2": row.get("option_2"),
+            "option_3": row.get("option_3"),
+            "option_4": row.get("option_4"),
+            "answer_key": str(row.get("answer") or "") or None,
+            "answer_note": row.get("answer_note"),
+            "has_image_ref": has_image_ref(qtext) and not images,
+            "images": images,
+            "image_status": row.get("image_status"),
+        }
+        kept = by_qid.get(out["qid"])
+        if kept is None or (out["answer_key"] and not kept["answer_key"]):
+            by_qid[out["qid"]] = out
+    return list(by_qid.values())
+
+
+def upsert_questions(client, path: Path) -> int:
+    payload = question_rows(path)
     n = 0
-    for batch in chunked(payload, 200):
+    for batch in chunked(payload, 500):
         client.table("questions").upsert(batch, on_conflict="qid").execute()
         n += len(batch)
-        print(f"  questions upserted: {n}/{len(payload)}")
+        print(f"  questions upserted: {n}/{len(payload)}", flush=True)
+    client.rpc("refresh_search_terms").execute()
     return n
 
 
@@ -155,7 +170,7 @@ def upsert_topic_stats(client, path: Path) -> int:
                     "priority_band": r.get("priority_band"),
                 }
             )
-    for batch in chunked(rows, 200):
+    for batch in chunked(rows, 500):
         client.table("topic_stats").upsert(batch, on_conflict="topic,primary_subject").execute()
     print(f"  topic_stats: {len(rows)}")
     return len(rows)
@@ -173,7 +188,7 @@ def upsert_overlaps(client, path: Path) -> int:
                     "co_occurrence": int(float(r["co_occurrence"])),
                 }
             )
-    for batch in chunked(rows, 200):
+    for batch in chunked(rows, 500):
         client.table("topic_overlaps").upsert(batch, on_conflict="item_a,item_b").execute()
     print(f"  topic_overlaps: {len(rows)}")
     return len(rows)
@@ -193,7 +208,7 @@ def upsert_drift(client, path: Path) -> int:
                     "delta_share": float(r["delta_share"]) if r.get("delta_share") else None,
                 }
             )
-    for batch in chunked(rows, 200):
+    for batch in chunked(rows, 500):
         client.table("topic_drift").upsert(batch, on_conflict="topic").execute()
     print(f"  topic_drift: {len(rows)}")
     return len(rows)
@@ -211,7 +226,7 @@ def upsert_ask_types(client, path: Path) -> int:
                     "count": int(float(r["count"])),
                 }
             )
-    for batch in chunked(rows, 200):
+    for batch in chunked(rows, 500):
         client.table("ask_type_stats").upsert(batch, on_conflict="subject,ask_type").execute()
     print(f"  ask_type_stats: {len(rows)}")
     return len(rows)
@@ -485,11 +500,13 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--skip-questions", action="store_true")
     parser.add_argument("--local-only", action="store_true", help="Only write web_mirror for offline UI")
+    parser.add_argument("--remote-only", action="store_true", help="Skip the local files, only upload")
     args = parser.parse_args()
     load_dotenv()
 
-    print("Writing local web_mirror…")
-    export_local_mirror()
+    if not args.remote_only:
+        print("Writing local web_mirror…")
+        export_local_mirror()
 
     if args.local_only:
         print("Done (local-only).")

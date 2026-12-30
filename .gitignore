@@ -29,3 +29,6 @@ web/node_modules/
 web/.next/
 web/.env.local
 analysis/data/web_mirror/
+
+# Cached question vectors (about 60 MB, rebuilt by embed_questions.py)
+analysis/data/embeddings/

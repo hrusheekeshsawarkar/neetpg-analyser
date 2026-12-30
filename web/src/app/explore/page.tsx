@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { FadeIn } from "@/components/Motion";
-import { QuestionCard } from "@/components/QuestionCard";
+import { PageHead } from "@/components/PageHead";
+import { QuestionListItem } from "@/components/QuestionCard";
 import { SignInGate } from "@/components/SignInGate";
-import { questionsForSubject, questionsForTopic, loadQuestions } from "@/lib/data";
+import { loadQuestions } from "@/lib/data";
+import { MBBS_SUBJECTS } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Questions | NEET PG Priorities" };
+
+const PAGE = 40;
 
 export default async function ExploreIndexPage({
   searchParams,
@@ -10,67 +16,82 @@ export default async function ExploreIndexPage({
   searchParams: Promise<{ topic?: string; subject?: string; q?: string }>;
 }) {
   const sp = await searchParams;
-  let list = loadQuestions().slice(0, 24);
-  if (sp.topic) list = questionsForTopic(sp.topic, 40);
-  else if (sp.subject) list = questionsForSubject(sp.subject, 40);
-  if (sp.q) {
-    const needle = sp.q.toLowerCase();
-    list = loadQuestions()
-      .filter((x) => (x.question_text || "").toLowerCase().includes(needle))
-      .slice(0, 40);
-  }
+  const needle = sp.q?.trim().toLowerCase();
+  const filtered = Boolean(needle || sp.subject || sp.topic);
+  const matches = loadQuestions().filter(
+    (x) =>
+      (!sp.topic || x.topic_clean === sp.topic) &&
+      // a topic can sit under several subjects, so the topic wins when both are set
+      (!sp.subject || Boolean(sp.topic) || x.subject_clean === sp.subject) &&
+      (!needle || (x.question_text || "").toLowerCase().includes(needle)),
+  );
+  const list = matches.slice(0, filtered ? PAGE : 24);
 
   return (
-    <div className="space-y-6">
-      <FadeIn>
-        <h1 className="font-display text-3xl font-semibold">Explore questions</h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
-          Browse stems by subject or topic. Opening a question runs hybrid similar-question
-          retrieval (sign-in required when Supabase Auth is configured).
-        </p>
-        {(sp.topic || sp.subject) && (
-          <p className="mt-2 text-sm text-[var(--accent)]">
-            Filter: {sp.subject || ""} {sp.topic ? `· ${sp.topic}` : ""}
-          </p>
-        )}
-      </FadeIn>
+    <div className="grid gap-10">
+      <PageHead title={sp.topic ? `${sp.topic} questions` : "Questions"}>
+        <p>Search the recalled papers, then open a question to check the answer and see similar ones.</p>
+      </PageHead>
 
       <SignInGate soft>
-        <form className="flex flex-wrap gap-2" action="/explore" method="get">
-          <input
-            name="q"
-            defaultValue={sp.q}
-            placeholder="Filter by keyword…"
-            className="min-w-[220px] flex-1 rounded-md border border-[var(--line)] bg-transparent px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
-          />
-          <button
-            type="submit"
-            className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[#042f2e]"
-          >
+        <form
+          action="/explore"
+          method="get"
+          className="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_14rem_auto]"
+        >
+          <label className="grid gap-1 text-sm">
+            Words in the question
+            <input name="q" type="search" defaultValue={sp.q} placeholder="absence seizure" className="field" />
+          </label>
+          <label className="grid gap-1 text-sm">
+            Subject
+            <select name="subject" defaultValue={sp.subject ?? ""} className="field">
+              <option value="">All subjects</option>
+              {MBBS_SUBJECTS.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="btn btn-primary min-h-11">
             Search
           </button>
         </form>
       </SignInGate>
 
-      <ul className="space-y-3">
-        {list.map((q) => (
-          <li key={q.qid}>
-            <QuestionCard q={q} showAnswers={false} href={`/explore/${q.qid}`} />
-          </li>
-        ))}
-      </ul>
-      {list.length === 0 && (
-        <p className="text-sm text-[var(--muted)]">
-          No questions loaded. Run{" "}
-          <code className="text-[var(--accent)]">python analysis/sync/seed_supabase.py --local-only</code>{" "}
-          so the mirror exists.
-        </p>
-      )}
-      <p className="text-xs text-[var(--muted)]">
-        <Link href="/subjects" className="text-[var(--accent)] hover:underline">
-          Back to subjects
-        </Link>
-      </p>
+      <section className="grid gap-3">
+        <div className="meta" aria-live="polite">
+          <span>
+            {matches.length > list.length
+              ? `Showing ${list.length} of ${matches.length.toLocaleString("en-IN")}`
+              : `${matches.length} ${matches.length === 1 ? "question" : "questions"}`}
+          </span>
+          {filtered && (
+            <Link href="/explore" className="link">
+              Clear search
+            </Link>
+          )}
+        </div>
+        {list.length > 0 ? (
+          <ul className="ledger">
+            {list.map((q) => (
+              <li key={q.qid}>
+                <QuestionListItem q={q} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="ledger">
+            <p className="py-6 text-ink-2">
+              {filtered
+                ? "No question contains those words. Try one term, or a different spelling."
+                : "Questions could not be loaded."}
+            </p>
+          </div>
+        )}
+      </section>
+      <Link href="/subjects" className="link w-fit">
+        Browse by subject
+      </Link>
     </div>
   );
 }

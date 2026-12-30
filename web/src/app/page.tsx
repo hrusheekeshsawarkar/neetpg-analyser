@@ -1,115 +1,97 @@
 import Link from "next/link";
-import { FadeIn } from "@/components/Motion";
-import {
-  SubjectShareChart,
-  TopicScoreChart,
-} from "@/components/viz/Charts";
-import {
-  loadPriorities,
-  loadSubjectTotals,
-  loadTopicStats,
-} from "@/lib/data";
+import { YearStrip, YearStripAxis } from "@/components/YearStrip";
+import { loadPriorities, loadSubjectTotals, loadTopicStats, withYearStrip } from "@/lib/data";
 import { MBBS_SUBJECTS, subjectToSlug } from "@/lib/types";
 
 export default function HomePage() {
   const priorities = loadPriorities();
   const stats = loadTopicStats();
   const totals = loadSubjectTotals();
+  const total = totals.reduce((a, t) => a + t.question_count, 0);
   const due = stats.filter((t) => t.due_for_return).length;
   const must = priorities.must_study_topics?.length ?? 0;
-  const mustTopics = (priorities.must_study_topics || []).slice(0, 15);
+  const top = withYearStrip((priorities.must_study_topics || []).slice(0, 8));
+  const years = top.find((t) => t.sparkYears)?.sparkYears ?? [];
+
+  const subjects = MBBS_SUBJECTS.map((s) => ({
+    name: s,
+    count: totals.find((t) => t.subject === s)?.question_count ?? 0,
+  })).sort((a, b) => b.count - a.count);
+  const maxCount = Math.max(...subjects.map((s) => s.count), 1);
 
   return (
-    <div className="space-y-14">
-      <FadeIn className="relative overflow-hidden rounded-2xl surface px-6 py-14 md:px-12">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 20% 30%, rgba(45,212,191,0.25), transparent 35%), radial-gradient(circle at 80% 60%, rgba(240,180,41,0.18), transparent 40%)",
-          }}
-        />
-        <p className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
-          NEET PG Priorities
-        </p>
-        <h1 className="font-display mt-3 max-w-2xl text-4xl font-semibold leading-tight md:text-5xl">
-          High-yield topics from fifteen years of past papers — ranked for the next exam.
-        </h1>
-        <p className="mt-4 max-w-xl text-[var(--muted)]">
-          Frequency, recurrence, and due-for-return signals across ~18k memory-based questions.
-          Start with the priority list or explore interactive infographics.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link
-            href="/priorities"
-            className="rounded-md bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[#042f2e]"
-          >
-            Next-exam priority list
-          </Link>
-          <Link
-            href="/insights"
-            className="rounded-md border border-[var(--line)] px-5 py-2.5 text-sm text-[var(--ink)]"
-          >
-            Infographics
-          </Link>
-          <Link
-            href="/subjects"
-            className="rounded-md border border-[var(--line)] px-5 py-2.5 text-sm text-[var(--ink)]"
-          >
-            Browse subjects
-          </Link>
-        </div>
-        <div className="mt-10 grid max-w-lg grid-cols-3 gap-4 text-sm">
-          <div>
-            <div className="font-display text-2xl text-[var(--accent)]">18k+</div>
-            <div className="text-[var(--muted)]">Questions</div>
-          </div>
-          <div>
-            <div className="font-display text-2xl text-[var(--accent2)]">{must}</div>
-            <div className="text-[var(--muted)]">Must-study</div>
-          </div>
-          <div>
-            <div className="font-display text-2xl text-[var(--ink)]">{due}</div>
-            <div className="text-[var(--muted)]">Due topics</div>
+    <div className="grid gap-24">
+      <section className="grid items-center gap-x-16 gap-y-12 lg:min-h-[34rem] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="grid gap-6">
+          <h1 className="text-[2.75rem] leading-none md:text-[4rem]">What NEET PG keeps asking</h1>
+          <p className="max-w-[36ch] text-lg text-ink-2">
+            {total.toLocaleString("en-IN")} recalled questions, sorted into topics and ranked for revision.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/priorities" className="btn btn-primary">
+              See the priority list
+            </Link>
+            <Link href="/explore" className="btn btn-quiet">
+              Search questions
+            </Link>
           </div>
         </div>
-      </FadeIn>
 
-      <FadeIn delay={0.05} className="grid gap-6 lg:grid-cols-2">
-        <TopicScoreChart data={mustTopics} title="Must-study snapshot" />
-        <SubjectShareChart data={totals} compact />
-      </FadeIn>
-
-      <FadeIn delay={0.1}>
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="font-display text-xl font-semibold">19 taught subjects</h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Open a subject for frequency-ranked topics and due watchlists.
-            </p>
+        <div>
+          <div className="flex items-end justify-between gap-4 pb-2 text-sm text-muted">
+            <span>Top of the list, by year asked</span>
+            <YearStripAxis years={years} className="hidden sm:flex" />
           </div>
-          <Link href="/insights" className="text-sm text-[var(--accent)] hover:underline">
-            Full insights →
-          </Link>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-          {MBBS_SUBJECTS.map((s) => {
-            const n = totals.find((t) => t.subject === s)?.question_count;
-            return (
-              <Link
-                key={s}
-                href={`/subjects/${subjectToSlug(s)}`}
-                className="surface rounded-lg px-3 py-3 text-sm transition hover:border-[var(--accent)]/40"
+          <ol className="ledger">
+            {top.map((t) => (
+              <li
+                key={t.topic}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 py-3"
               >
-                <div>{s}</div>
-                {n != null && (
-                  <div className="mt-1 text-xs text-[var(--muted)]">{n.toLocaleString()} Qs</div>
+                <span className="min-w-0">
+                  <Link href={`/topics/${encodeURIComponent(t.topic)}`} className="row-link">
+                    {t.topic}
+                  </Link>
+                  <span className="block text-sm text-muted">{t.primary_subject}</span>
+                </span>
+                {t.sparkYears && t.sparkValues && (
+                  <YearStrip years={t.sparkYears} values={t.sparkValues} className="w-28 sm:w-40" />
                 )}
-              </Link>
-            );
-          })}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-sm text-muted">
+            A filled cell means the topic was asked that year. Stronger color means more often.
+          </p>
         </div>
-      </FadeIn>
+      </section>
+
+      <section className="grid gap-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
+          <h2 className="text-[2rem]">19 subjects, by questions asked</h2>
+          <p className="max-w-[44ch] text-ink-2">
+            {must} topics are on the must-study list and {due} are flagged as possibly due for return.
+          </p>
+        </div>
+        <ul className="grid border-t border-ink md:grid-cols-2 md:gap-x-16">
+          {subjects.map((s) => (
+            <li key={s.name} className="border-b border-rule py-3">
+              <Link href={`/subjects/${subjectToSlug(s.name)}`} className="group grid gap-2">
+                <span className="flex items-baseline justify-between gap-4">
+                  <span className="font-semibold transition-colors group-hover:text-accent">{s.name}</span>
+                  <span className="num text-sm text-muted">{s.count.toLocaleString("en-IN")}</span>
+                </span>
+                <span className="bar-track block">
+                  <span className="bar-fill block" style={{ width: `${(100 * s.count) / maxCount}%` }} />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link href="/insights" className="link w-fit">
+          Compare subjects year by year
+        </Link>
+      </section>
     </div>
   );
 }

@@ -7,8 +7,7 @@ import { subjectMatrix } from "./graphData";
 function cellColor(v: number, max: number) {
   if (v <= 0 || max <= 0) return "transparent";
   const t = Math.sqrt(v / max);
-  const a = 0.12 + t * 0.78;
-  return `rgba(45, 212, 191, ${a})`;
+  return `color-mix(in oklab, var(--color-accent) ${Math.round(10 + t * 90)}%, var(--color-paper))`;
 }
 
 export function OverlapMatrix({ rows }: { rows: OverlapRow[] }) {
@@ -21,8 +20,8 @@ export function OverlapMatrix({ rows }: { rows: OverlapRow[] }) {
 
   if (!subjects.length) {
     return (
-      <div className="flex h-[400px] items-center justify-center text-sm text-[var(--muted)]">
-        No subject matrix data.
+      <div className="flex h-[400px] items-center justify-center text-muted">
+        No subject pairs to show.
       </div>
     );
   }
@@ -37,12 +36,12 @@ export function OverlapMatrix({ rows }: { rows: OverlapRow[] }) {
       : null;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[#08161b]">
+    <div className="overflow-hidden rounded-xl border border-rule">
       <div className="overflow-auto p-3 md:p-4">
         <div
           className="inline-grid gap-px"
           style={{
-            gridTemplateColumns: `minmax(7.5rem,auto) repeat(${subjects.length}, minmax(1.35rem, 1.75rem))`,
+            gridTemplateColumns: `minmax(7.5rem,auto) repeat(${subjects.length}, minmax(1.5rem, 2.25rem))`,
           }}
         >
           <div />
@@ -53,7 +52,7 @@ export function OverlapMatrix({ rows }: { rows: OverlapRow[] }) {
               title={s}
             >
               <span
-                className="absolute bottom-1 left-1/2 origin-bottom-left text-[10px] text-[var(--muted)]"
+                className="absolute bottom-1 left-1/2 origin-bottom-left whitespace-nowrap text-xs text-muted"
                 style={{ transform: "translateX(4px) rotate(-60deg)" }}
               >
                 {s.length > 11 ? s.slice(0, 10) + "…" : s}
@@ -62,7 +61,7 @@ export function OverlapMatrix({ rows }: { rows: OverlapRow[] }) {
           ))}
           {subjects.map((rowName, i) => (
             <div key={`r-${rowName}`} className="contents">
-              <div className="flex items-center pr-2 text-right text-[11px] text-[var(--muted)]">
+              <div className="flex items-center pr-2 text-right text-sm text-muted">
                 <span className="w-full truncate" title={rowName}>
                   {rowName}
                 </span>
@@ -74,16 +73,16 @@ export function OverlapMatrix({ rows }: { rows: OverlapRow[] }) {
                   <button
                     key={`${rowName}-${colName}`}
                     type="button"
-                    title={
+                    aria-label={
                       i === j
                         ? rowName
-                        : `${rowName} × ${colName}: ${v}`
+                        : `${rowName} and ${colName}: ${v} shared questions`
                     }
-                    className={`aspect-square rounded-[3px] border transition ${
+                    className={`aspect-square rounded-[3px] border transition-colors ${
                       active
-                        ? "border-[var(--accent2)]"
-                        : "border-transparent hover:border-white/25"
-                    } ${i === j ? "bg-white/[0.04]" : ""}`}
+                        ? "border-ink"
+                        : "border-transparent hover:border-ink"
+                    } ${i === j ? "bg-paper-3" : ""}`}
                     style={{ backgroundColor: i === j ? undefined : cellColor(v, max) }}
                     onMouseEnter={() => setCell({ i, j })}
                     onMouseLeave={() => setCell(null)}
@@ -96,19 +95,18 @@ export function OverlapMatrix({ rows }: { rows: OverlapRow[] }) {
           ))}
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--muted)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule px-4 py-3 text-sm text-muted">
         <div>
           {tip ? (
             <span>
-              <strong className="text-[var(--ink)]">{tip.a}</strong>
-              {" × "}
-              <strong className="text-[var(--ink)]">{tip.b}</strong>
-              {" · "}
-              <span className="tabular-nums text-[var(--accent)]">{tip.w}</span>{" "}
-              co-occurrences
+              <strong className="text-ink">{tip.a}</strong>
+              {" and "}
+              <strong className="text-ink">{tip.b}</strong>
+{": "}
+              <span className="num text-ink">{tip.w}</span> shared questions
             </span>
           ) : (
-            <span>Hover a cell to read pairwise co-occurrence.</span>
+            <span>Point at a cell to read the pair.</span>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -117,7 +115,7 @@ export function OverlapMatrix({ rows }: { rows: OverlapRow[] }) {
             className="h-2 w-24 rounded-sm"
             style={{
               background:
-                "linear-gradient(90deg, rgba(45,212,191,0.12), rgba(45,212,191,0.9))",
+                "linear-gradient(90deg, color-mix(in oklab, var(--color-accent) 10%, var(--color-paper)), var(--color-accent))",
             }}
           />
           <span>High</span>

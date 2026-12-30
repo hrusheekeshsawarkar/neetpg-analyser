@@ -1,78 +1,41 @@
-"use client";
-
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import Link from "next/link";
 import type { DriftRow } from "@/lib/types";
 
-export function DriftChart({
-  rising,
-  falling,
-}: {
-  rising: DriftRow[];
-  falling: DriftRow[];
-}) {
-  const data = [
-    ...rising.slice(0, 10).map((r) => ({
-      name: r.topic.length > 16 ? r.topic.slice(0, 14) + "…" : r.topic,
-      full: r.topic,
-      delta: +(r.delta_share * 100).toFixed(2),
-    })),
-    ...falling
-      .slice(0, 10)
-      .reverse()
-      .map((r) => ({
-        name: r.topic.length > 16 ? r.topic.slice(0, 14) + "…" : r.topic,
-        full: r.topic,
-        delta: +(r.delta_share * 100).toFixed(2),
-      })),
-  ];
+const pp = (v: number) => `${v > 0 ? "+" : v < 0 ? "\u2212" : ""}${Math.abs(v * 100).toFixed(2)}`;
 
+/** Change in share on one shared scale: rising to the right, falling to the left. */
+export function DriftChart({ rising, falling }: { rising: DriftRow[]; falling: DriftRow[] }) {
+  const max = Math.max(...[...rising, ...falling].map((r) => Math.abs(r.delta_share)), 0.0001);
+  const column = (title: string, note: string, rows: DriftRow[], up: boolean) => (
+    <section className="grid min-w-0 content-start gap-4">
+      <div>
+        <h2>{title}</h2>
+        <p className="text-muted">{note}</p>
+      </div>
+      <ul className="ledger">
+        {rows.map((r) => (
+          <li key={r.topic} className="grid gap-2 py-3">
+            <span className="flex items-baseline justify-between gap-4">
+              <Link href={`/topics/${encodeURIComponent(r.topic)}`} className="row-link min-w-0">
+                {r.topic}
+              </Link>
+              <span className="num shrink-0 text-sm">{pp(r.delta_share)}</span>
+            </span>
+            <span className="bar-track block">
+              <span
+                className={`bar-fill block ${up ? "bar-fill-in" : ""}`}
+                style={{ width: `${(100 * Math.abs(r.delta_share)) / max}%` }}
+              />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
   return (
-    <div className="h-96 w-full rounded-xl surface p-4">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ bottom: 48 }}>
-          <CartesianGrid stroke="rgba(45,212,191,0.08)" vertical={false} />
-          <XAxis
-            dataKey="name"
-            stroke="#c5d9de"
-            tick={{ fill: "#c5d9de", fontSize: 10 }}
-            interval={0}
-            angle={-28}
-            textAnchor="end"
-            height={70}
-          />
-          <YAxis stroke="#c5d9de" tick={{ fill: "#c5d9de", fontSize: 11 }} unit="pp" />
-          <ReferenceLine y={0} stroke="#8aa8b0" />
-          <Tooltip
-            contentStyle={{
-              background: "#0c2229",
-              border: "1px solid rgba(45,212,191,0.35)",
-              borderRadius: 8,
-              color: "#e8f2f4",
-            }}
-            labelStyle={{ color: "#e8f2f4" }}
-            itemStyle={{ color: "#c5d9de" }}
-            formatter={(value, _n, item) => [
-              `${value} pp`,
-              (item?.payload as { full?: string })?.full || "Δ share",
-            ]}
-          />
-          <Bar dataKey="delta" radius={[4, 4, 0, 0]}>
-            {data.map((d) => (
-              <Cell key={d.full} fill={d.delta >= 0 ? "#2dd4bf" : "#f07178"} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+    <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
+      {column("Asked more often now", "Percentage points gained since the older papers", rising, true)}
+      {column("Asked less often now", "Percentage points lost since the older papers", falling, false)}
     </div>
   );
 }

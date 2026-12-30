@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FadeIn } from "@/components/Motion";
+import { BandTag } from "@/components/BandTag";
+import { PageHead } from "@/components/PageHead";
+import { QuestionBrief } from "@/components/QuestionCard";
 import { ScoreMethodology } from "@/components/ScoreMethodology";
 import { ShareCardButton } from "@/components/ShareCardButton";
-import { TopicSparkline } from "@/components/TopicSparkline";
 import { TopicYearBars } from "@/components/TopicYearBars";
+import { ConceptList } from "@/components/viz/Charts";
 import { WatchlistButton } from "@/components/WatchlistButton";
 import {
   getTopicYearSeries,
@@ -32,10 +34,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     band,
   });
   return {
-    title: `${topic} — NEET PG Priorities`,
+    title: `${topic} | NEET PG Priorities`,
     description: `${topic} (${subject}): importance ${score.toFixed(1)}, n=${n}. Frequency × recurrence × recency from memory-based past papers.`,
     openGraph: {
-      title: `${topic} — ${subject}`,
+      title: `${topic}, ${subject}`,
       description: `Importance ${score.toFixed(1)} · n=${n} · ${band}`,
       images: [{ url: `/api/og/topic?${q.toString()}`, width: 1200, height: 630 }],
     },
@@ -66,120 +68,94 @@ export default async function TopicPage({ params }: Props) {
   const sampleQs = questionsForTopic(topic, 10);
   const slug = subjectToSlug(row.primary_subject);
 
+  const facts = [
+    { label: "Questions", value: String(row.question_count) },
+    { label: "Importance score", value: row.importance_score.toFixed(1) },
+    { label: "Years asked", value: `${row.years_seen}${series ? ` of ${series.years.length}` : ""}` },
+    ...(row.years_since_last > 0
+      ? [{ label: "Years since last asked", value: String(row.years_since_last) }]
+      : []),
+  ];
+
   return (
-    <div className="space-y-8">
-      <FadeIn>
-        <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted)]">
-          <Link href="/priorities" className="hover:text-[var(--accent)]">
-            Priorities
-          </Link>
-          {" / "}
-          <Link href={`/subjects/${slug}`} className="hover:text-[var(--accent)]">
-            {row.primary_subject}
-          </Link>
-        </p>
-        <h1 className="font-display mt-2 text-3xl font-semibold md:text-4xl">{topic}</h1>
-        <div className="mt-3 flex flex-wrap items-end gap-4">
-          <div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-4xl tabular-nums text-[var(--accent2)]">
-                {row.importance_score.toFixed(1)}
-              </span>
-              <span className="text-sm chart-sub">importance</span>
+    <div className="grid gap-16">
+      <PageHead
+        title={topic}
+        trail={
+          <>
+            <Link href="/priorities" className="link">
+              Priorities
+            </Link>
+            <Link href={`/subjects/${slug}`} className="link">
+              {row.primary_subject}
+            </Link>
+            <BandTag band={row.priority_band} />
+          </>
+        }
+        actions={
+          <>
+            <Link
+              href={`/explore?topic=${encodeURIComponent(topic)}&subject=${encodeURIComponent(row.primary_subject)}`}
+              className="btn btn-primary"
+            >
+              See all questions
+            </Link>
+            <WatchlistButton topic={topic} primarySubject={row.primary_subject} />
+          </>
+        }
+      />
+
+      <section className="grid gap-8">
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 border-t border-ink pt-4 md:grid-cols-4">
+          {facts.map((f) => (
+            <div key={f.label} className="flex flex-col-reverse justify-end">
+              <dt className="text-sm text-muted">{f.label}</dt>
+              <dd className="text-[2rem] font-bold leading-tight tracking-tight">{f.value}</dd>
             </div>
-            <div className="mt-1">
-              <ScoreMethodology compact />
-            </div>
-          </div>
-          <div className="text-sm chart-sub">
-            <div>
-              n={row.question_count} · {row.priority_band}
-              {row.due_for_return ? ` · gap ${row.years_since_last}y` : ""}
-            </div>
-            <div className="mt-0.5 max-w-md truncate">{row.year_list || "—"}</div>
-          </div>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <ShareCardButton
-            kind="topic"
-            topic={topic}
-            subject={row.primary_subject}
-            score={row.importance_score}
-            count={row.question_count}
-            band={row.priority_band}
-          />
-          <WatchlistButton topic={topic} primarySubject={row.primary_subject} />
-          <Link
-            href={`/explore?topic=${encodeURIComponent(topic)}&subject=${encodeURIComponent(row.primary_subject)}`}
-            className="text-sm text-[var(--accent)] hover:underline"
-          >
-            Explore questions →
-          </Link>
-        </div>
-      </FadeIn>
+          ))}
+        </dl>
+        <ScoreMethodology />
+      </section>
 
       {series && (
-        <section className="rounded-xl surface p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-lg font-semibold">Questions per year</h2>
-              <p className="text-xs chart-sub">
-                Makes due-for-return gaps visible — quiet years after steady appearance.
-              </p>
-            </div>
-            <TopicSparkline
-              years={series.years}
-              values={series.values}
-              dueGap={row.years_since_last}
-            />
-          </div>
+        <section className="grid gap-6">
+          <h2>Questions per year</h2>
           <TopicYearBars years={series.years} values={series.values} />
         </section>
       )}
 
-      {concepts.length > 0 && (
-        <section>
-          <h2 className="font-display mb-3 text-lg font-semibold">High-yield concepts</h2>
-          <ul className="flex flex-wrap gap-2">
-            {concepts.map((c) => (
-              <li
-                key={c.concept}
-                className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm"
-              >
-                {c.concept}
-                <span className="ml-2 text-xs chart-sub">{c.count}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className="grid gap-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        {sampleQs.length > 0 && (
+          <section className="grid content-start gap-4">
+            <h2>Sample questions</h2>
+            <ul className="ledger">
+              {sampleQs.map((q) => (
+                <li key={q.qid}>
+                  <QuestionBrief q={q} meta={<span>{q.concept || q.subject_clean}</span>} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {concepts.length > 0 && (
+          <section className="grid content-start gap-4">
+            <h2>Concepts asked most</h2>
+            <ConceptList concepts={concepts} />
+          </section>
+        )}
+      </div>
 
-      {sampleQs.length > 0 && (
-        <section>
-          <h2 className="font-display mb-3 text-lg font-semibold">Sample questions</h2>
-          <ul className="space-y-2">
-            {sampleQs.map((q) => (
-              <li key={q.qid} className="surface rounded-lg px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-center gap-2 text-xs chart-sub">
-                  <span>{q.year}</span>
-                  {q.images && q.images.length > 0 ? (
-                    <span className="badge">Has image</span>
-                  ) : (
-                    q.has_image_ref && <span className="badge badge-missing">Image missing</span>
-                  )}
-                </div>
-                <p className="mt-1 line-clamp-2">{q.question_text}</p>
-                <Link
-                  href={`/explore/${q.qid}`}
-                  className="mt-2 inline-block text-xs text-[var(--accent)] hover:underline"
-                >
-                  Open explorer →
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-paper-2 p-6">
+        <h2 className="text-lg">Share this topic as a card</h2>
+        <ShareCardButton
+          kind="topic"
+          topic={topic}
+          subject={row.primary_subject}
+          score={row.importance_score}
+          count={row.question_count}
+          band={row.priority_band}
+        />
+      </section>
     </div>
   );
 }

@@ -1,38 +1,29 @@
-"use client";
-
-/** Yearly question counts as compact bars for topic detail. */
-export function TopicYearBars({
-  years,
-  values,
-}: {
-  years: number[];
-  values: number[];
-}) {
+/** Yearly question counts for one topic. Empty years keep a baseline tick. */
+export function TopicYearBars({ years, values }: { years: number[]; values: number[] }) {
   if (!years.length || values.length !== years.length) return null;
   const max = Math.max(...values, 1);
 
   return (
-    <div className="flex items-end gap-0.5 sm:gap-1" style={{ height: 96 }}>
-      {years.map((y, i) => {
-        const v = values[i];
-        const h = Math.max(v > 0 ? 8 : 2, (v / max) * 88);
-        return (
-          <div key={y} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
-            <span className="text-[9px] tabular-nums chart-sub sm:text-[10px]">
-              {v || ""}
-            </span>
-            <div
-              className="w-full max-w-[18px] rounded-t-sm"
-              style={{
-                height: h,
-                background: v > 0 ? "#2dd4bf" : "rgba(255,255,255,0.06)",
-              }}
-              title={`${y}: ${v}`}
+    <ol
+      className="grid gap-1 sm:gap-3"
+      style={{ gridTemplateColumns: `repeat(${years.length}, minmax(0, 1fr))` }}
+    >
+      {years.map((y, i) => (
+        <li key={y} className="grid gap-1 text-center">
+          <span className="flex h-52 flex-col justify-end gap-1 border-b border-ink">
+            <span className="num text-xs text-ink-2 sm:text-sm">{values[i] || ""}</span>
+            <span
+              className="block bg-accent"
+              style={{ height: `${(values[i] / max) * 86}%` }}
             />
-            <span className="text-[8px] chart-sub sm:text-[9px]">{String(y).slice(2)}</span>
-          </div>
-        );
-      })}
-    </div>
+          </span>
+          <span className={`num text-xs ${values[i] ? "text-ink-2" : "text-muted"}`}>
+            <span className="hidden sm:inline">{y}</span>
+            <span className="sm:hidden">{String(y).slice(2)}</span>
+          </span>
+          {!values[i] && <span className="sr-only">not asked</span>}
+        </li>
+      ))}
+    </ol>
   );
 }

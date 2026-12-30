@@ -206,6 +206,16 @@ export function getTopicYearSeries(topic: string): {
   return { years, values };
 }
 
+/** Attach the per-year counts that draw a topic's year strip. */
+export function withYearStrip<T extends { topic: string }>(
+  rows: T[],
+): Array<T & { sparkYears?: number[]; sparkValues?: number[] }> {
+  return rows.map((r) => {
+    const s = getTopicYearSeries(r.topic);
+    return s ? { ...r, sparkYears: s.years, sparkValues: s.values } : r;
+  });
+}
+
 export function loadPackMarkdown(slug: string): string | null {
   const p = publicData("packs", `${slug}.md`);
   if (!existsSync(p)) return null;

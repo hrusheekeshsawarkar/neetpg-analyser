@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { Html, Line, OrbitControls } from "@react-three/drei";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import type { OverlapRow } from "@/lib/types";
 import {
   buildUndirectedEdges,
@@ -13,18 +13,46 @@ import {
   type GraphNode,
 } from "./graphData";
 
-const SUBJECT = "#d4a017";
-const TOPIC = "#3d9b94";
-const EDGE = "#5a7a80";
-const EDGE_HOT = "#e8c547";
+type Palette = {
+  ground: string;
+  subject: string;
+  topic: string;
+  edge: string;
+  edgeHot: string;
+};
+
+function readPalette(): Palette {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name: string) => css.getPropertyValue(`--viz-${name}`).trim();
+  return {
+    ground: v("ground"),
+    subject: v("subject"),
+    topic: v("topic"),
+    edge: v("edge"),
+    edgeHot: v("edge-hot"),
+  };
+}
+
+/** Canvas colours from the CSS tokens, re-read when the theme flips. */
+function usePalette() {
+  const [palette, setPalette] = useState(readPalette);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setPalette(readPalette()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+  return palette;
+}
 
 function NodeMesh({
+  palette,
   node,
   maxW,
   active,
   dimmed,
   onSelect,
 }: {
+  palette: Palette;
   node: GraphNode;
   maxW: number;
   active: boolean;
@@ -32,7 +60,7 @@ function NodeMesh({
   onSelect: (id: string | null) => void;
 }) {
   const r = 0.14 + 0.28 * Math.sqrt(node.weight / maxW);
-  const color = node.isSubject ? SUBJECT : TOPIC;
+  const color = node.isSubject ? palette.subject : palette.topic;
   return (
     <group position={[node.x, node.y, node.z]}>
       <mesh
@@ -55,22 +83,20 @@ function NodeMesh({
           metalness={0.12}
           transparent
           opacity={dimmed ? 0.18 : active ? 1 : 0.92}
-          emissive={active ? color : "#000000"}
+          emissive={color}
           emissiveIntensity={active ? 0.22 : 0}
         />
       </mesh>
       {(active || !dimmed) && (
         <Html
-          distanceFactor={10}
+          position={[0, r + 0.32, 0]}
+          distanceFactor={9}
           style={{
             pointerEvents: "none",
-            transform: "translate(-50%, -140%)",
             whiteSpace: "nowrap",
-            fontSize: active ? 12 : 10,
+            fontSize: 13,
             fontWeight: active ? 600 : 500,
-            color: active ? "#f4fbfc" : "#c5d9de",
-            letterSpacing: "0.01em",
-            textShadow: "0 1px 8px rgba(0,0,0,0.65)",
+            color: "var(--color-ink)",
             opacity: dimmed ? 0.25 : 1,
           }}
           center
@@ -83,11 +109,13 @@ function NodeMesh({
 }
 
 function EdgeLines({
+  palette,
   edges,
   nodes,
   selected,
   neigh,
 }: {
+  palette: Palette;
   edges: GraphEdge[];
   nodes: GraphNode[];
   selected: string | null;
@@ -119,12 +147,12 @@ function EdgeLines({
           ? onPath
             ? 0.95
             : 0.06
-          : 0.18 + 0.45 * (e.w / maxE);
+          : 0.45 + 0.5 * (e.w / maxE);
         return (
           <Line
             key={`${e.a}-${e.b}`}
             points={[a, mid, b]}
-            color={onPath ? EDGE_HOT : EDGE}
+            color={onPath ? palette.edgeHot : palette.edge}
             lineWidth={onPath ? 2.2 : 1 + (e.w / maxE) * 1.6}
             transparent
             opacity={alpha}
@@ -137,11 +165,13 @@ function EdgeLines({
 }
 
 function Scene({
+  palette,
   nodes,
   edges,
   selected,
   onSelect,
 }: {
+  palette: Palette;
   nodes: GraphNode[];
   edges: GraphEdge[];
   selected: string | null;
@@ -152,21 +182,18 @@ function Scene({
 
   return (
     <>
-      <color attach="background" args={["#08161b"]} />
-      <ambientLight intensity={0.55} />
+      <color attach="background" args={[palette.ground]} />
+      <ambientLight intensity={1.4} />
       <directionalLight position={[6, 8, 4]} intensity={1.05} />
-      <directionalLight position={[-4, 2, -6]} intensity={0.35} color="#8eccc4" />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.4, 0]} receiveShadow>
-        <circleGeometry args={[8.5, 64]} />
-        <meshStandardMaterial color="#0a1c22" roughness={1} metalness={0} />
-      </mesh>
-      <EdgeLines edges={edges} nodes={nodes} selected={selected} neigh={neigh} />
+      <directionalLight position={[-4, 2, -6]} intensity={0.35} />
+      <EdgeLines palette={palette} edges={edges} nodes={nodes} selected={selected} neigh={neigh} />
       {nodes.map((n) => {
         const active = selected === n.id || Boolean(neigh?.has(n.id));
         const dimmed = Boolean(selected) && !active;
         return (
           <NodeMesh
             key={n.id}
+            palette={palette}
             node={n}
             maxW={maxW}
             active={selected === n.id || active}
@@ -180,8 +207,6 @@ function Scene({
         enablePan={false}
         minDistance={6}
         maxDistance={16}
-        autoRotate={!selected}
-        autoRotateSpeed={0.35}
         maxPolarAngle={Math.PI * 0.72}
         minPolarAngle={Math.PI * 0.22}
       />
@@ -194,6 +219,7 @@ export function OverlapNetwork3D({ rows }: { rows: OverlapRow[] }) {
     const edges = buildUndirectedEdges(rows);
     return { edges, nodes: layoutNodes(edges) };
   }, [rows]);
+  const palette = usePalette();
   const [selected, setSelected] = useState<string | null>(null);
   const selectedNode = nodes.find((n) => n.id === selected);
   const neigh = selected ? neighborsOf(selected, edges) : null;
@@ -206,14 +232,14 @@ export function OverlapNetwork3D({ rows }: { rows: OverlapRow[] }) {
 
   if (!nodes.length) {
     return (
-      <div className="flex h-[520px] items-center justify-center text-sm text-[var(--muted)]">
-        No overlap graph to render.
+      <div className="flex h-[520px] items-center justify-center text-sm text-muted">
+        No overlaps to show.
       </div>
     );
   }
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-[var(--line)] bg-[#08161b]">
+    <div className="relative overflow-hidden rounded-xl border border-rule">
       <div className="h-[min(62vh,560px)] w-full">
         <Canvas
           camera={{ position: [0, 5.5, 9.5], fov: 42 }}
@@ -223,6 +249,7 @@ export function OverlapNetwork3D({ rows }: { rows: OverlapRow[] }) {
         >
           <Suspense fallback={null}>
             <Scene
+              palette={palette}
               nodes={nodes}
               edges={edges}
               selected={selected}
@@ -232,43 +259,38 @@ export function OverlapNetwork3D({ rows }: { rows: OverlapRow[] }) {
         </Canvas>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 md:p-4">
-        <div className="rounded-md border border-[var(--line)] bg-[rgba(7,21,26,0.82)] px-3 py-2 text-[11px] text-[var(--muted)] backdrop-blur-sm">
-          Drag to rotate · scroll to zoom · click a node to focus
-        </div>
-        <div className="flex gap-3 rounded-md border border-[var(--line)] bg-[rgba(7,21,26,0.82)] px-3 py-2 text-[11px] text-[var(--muted)] backdrop-blur-sm">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full" style={{ background: SUBJECT }} />
+      <div className="flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-rule px-4 py-3 text-sm text-muted">
+        <span>Drag to rotate, scroll to zoom, click a node to follow its links</span>
+        <span className="flex gap-6">
+          <span className="inline-flex items-center gap-2">
+            <span className="size-3 rounded-full" style={{ background: "var(--viz-subject)" }} />
             Subject
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full" style={{ background: TOPIC }} />
+          <span className="inline-flex items-center gap-2">
+            <span className="size-3 rounded-full" style={{ background: "var(--viz-topic)" }} />
             Topic
           </span>
-        </div>
+        </span>
       </div>
 
       {selectedNode && (
-        <div className="absolute bottom-3 left-3 right-3 max-w-md rounded-lg border border-[var(--line)] bg-[rgba(7,21,26,0.92)] p-3 backdrop-blur-md md:left-4 md:right-auto">
-          <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-            {selectedNode.isSubject ? "Subject" : "Topic"}
-          </p>
-          <h3 className="font-display mt-0.5 text-lg font-semibold text-[var(--ink)]">
+        <div className="absolute left-3 right-3 top-3 max-w-sm rounded-xl bg-paper p-4 shadow-[var(--shadow-float)] md:left-4 md:right-auto md:w-80">
+          <h3 className="text-lg">
             {displayName(selectedNode.id)}
           </h3>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            Link strength {selectedNode.weight} · {neigh?.size ?? 0} neighbours
+          <p className="text-sm text-muted">
+            {selectedNode.isSubject ? "Subject" : "Topic"} linked to {neigh?.size ?? 0} others
           </p>
           {links.length > 0 && (
-            <ul className="mt-2 space-y-1 border-t border-[var(--line)] pt-2 text-xs">
+            <ul className="mt-2 space-y-1 border-t border-rule pt-2 text-sm">
               {links.map((e) => {
                 const other = e.a === selected ? e.b : e.a;
                 return (
                   <li
                     key={`${e.a}-${e.b}`}
-                    className="flex justify-between gap-3 text-[var(--muted)]"
+                    className="flex justify-between gap-3 text-muted"
                   >
-                    <span className="truncate text-[var(--ink)]">{displayName(other)}</span>
+                    <span className="truncate text-ink">{displayName(other)}</span>
                     <span className="tabular-nums">{e.w}</span>
                   </li>
                 );

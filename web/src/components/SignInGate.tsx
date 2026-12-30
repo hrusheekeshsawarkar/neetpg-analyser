@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 export function SignInGate({
   children,
   soft = false,
-  message = "Sign in with Google to run similar-question retrieval and download packs.",
+  message = "Sign in with Google to see similar questions and download revision packs.",
 }: {
   children?: ReactNode;
   soft?: boolean;
@@ -15,33 +15,20 @@ export function SignInGate({
 }) {
   const { user, loading, configured } = useUser();
 
-  if (!configured) {
-    return (
-      <div className="space-y-3">
-        <div className="rounded-lg border border-[var(--line)] bg-white/5 px-3 py-2 text-xs text-[var(--muted)]">
-          Local mode (Supabase not configured). Explore uses on-device sparse similarity; pack
-          downloads and watchlists need Google Auth.
-        </div>
-        {children}
-      </div>
-    );
-  }
+  // Without auth configured there is nothing to sign in to, so nothing is gated.
+  if (!configured) return <>{children}</>;
 
   if (loading) {
-    return <p className="text-sm text-[var(--muted)]">Checking session…</p>;
+    return soft ? <>{children}</> : <p className="text-muted">Checking your sign-in</p>;
   }
 
   if (!user) {
     return (
-      <div className="space-y-4">
-        <div className="surface rounded-xl p-5">
-          <p className="text-sm text-[var(--muted)]">{message}</p>
-          <button
-            type="button"
-            onClick={() => signInWithGoogle()}
-            className="mt-3 rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[#042f2e]"
-          >
-            Google sign-in
+      <div className="grid gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-paper-2 p-6">
+          <p className="max-w-[44ch] text-ink-2">{message}</p>
+          <button type="button" onClick={() => signInWithGoogle()} className="btn btn-primary">
+            Sign in with Google
           </button>
         </div>
         {soft ? children : null}

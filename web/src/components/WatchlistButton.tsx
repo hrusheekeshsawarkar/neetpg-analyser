@@ -16,7 +16,7 @@ export function WatchlistButton({
 
   async function onClick() {
     if (!configured) {
-      alert("Connect Supabase + Google sign-in to save a watchlist.");
+      alert("Watchlists are not available yet.");
       return;
     }
     if (!user) {
@@ -45,9 +45,9 @@ export function WatchlistButton({
       type="button"
       disabled={busy || saved}
       onClick={onClick}
-      className="text-[10px] uppercase tracking-wide text-[var(--accent)] hover:underline disabled:opacity-50"
+      className="btn btn-quiet"
     >
-      {saved ? "Saved" : "Watch"}
+      {saved ? "On your watchlist" : "Add to watchlist"}
     </button>
   );
 }

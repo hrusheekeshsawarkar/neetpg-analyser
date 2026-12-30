@@ -32,9 +32,9 @@ export function PackDownload({ slug }: { slug: string }) {
     <button
       type="button"
       onClick={download}
-      className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[#042f2e]"
+      className="btn btn-primary"
     >
-      {configured && !user ? "Sign in to download" : "Download markdown"}
+      {configured && !user ? "Sign in to download" : "Download pack"}
     </button>
   );
 }

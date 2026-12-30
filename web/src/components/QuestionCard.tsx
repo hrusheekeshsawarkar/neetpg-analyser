@@ -1,130 +1,108 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { QuestionRow } from "@/lib/types";
 import { questionImageSrc } from "@/lib/question-images";
+import type { QuestionRow } from "@/lib/types";
 
-const OPTION_KEYS = ["1", "2", "3", "4"] as const;
+const LETTERS = ["A", "B", "C", "D"];
 
-export function QuestionCard({
-  q,
-  showAnswers = true,
-  href,
-  meta,
-}: {
-  q: QuestionRow;
-  showAnswers?: boolean;
-  href?: string;
-  meta?: ReactNode;
-}) {
-  const options = [
-    { key: "1", text: q.option_1 },
-    { key: "2", text: q.option_2 },
-    { key: "3", text: q.option_3 },
-    { key: "4", text: q.option_4 },
-  ].filter((o) => o.text);
+export function questionOptions(q: QuestionRow) {
+  return [q.option_1, q.option_2, q.option_3, q.option_4]
+    .map((text, i) => ({ key: String(i + 1), letter: LETTERS[i], text }))
+    .filter((o) => o.text);
+}
 
+/** The option the source marks correct, or null when the paper has no key. */
+export function correctOption(q: QuestionRow) {
   const answer = (q.answer_key || "").trim();
+  if (!answer) return null;
+  return (
+    questionOptions(q).find(
+      (o) => answer === o.key || answer.toLowerCase() === (o.text || "").toLowerCase(),
+    ) ?? null
+  );
+}
 
-  const body = (
-    <article className="surface rounded-xl p-4">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-        <span>{q.year}</span>
-        {q.exam && (
-          <>
-            <span>·</span>
-            <span>{q.exam}</span>
-          </>
-        )}
-        {q.subject_clean && (
-          <>
-            <span>·</span>
-            <span>{q.subject_clean}</span>
-          </>
-        )}
-        {q.topic_clean && (
-          <>
-            <span>·</span>
-            <span>{q.topic_clean}</span>
-          </>
-        )}
-        {q.ask_type && (
-          <>
-            <span>·</span>
-            <span>{q.ask_type.replace(/_/g, " ")}</span>
-          </>
-        )}
-        {q.images && q.images.length > 0 ? (
-          <span className="badge">Has image</span>
-        ) : (
-          q.has_image_ref && <span className="badge badge-missing">Image missing</span>
-        )}
-        {meta}
-      </div>
-      <p className="mt-2 text-sm leading-relaxed">{q.question_text}</p>
-      {q.images && q.images.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-3">
-          {q.images.map((src) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={src}
-              src={questionImageSrc(src)}
-              alt="Question figure"
-              className="max-h-56 max-w-full rounded-md border border-[var(--line)] object-contain"
-              loading="lazy"
-            />
-          ))}
+export function QuestionMeta({ q, children }: { q: QuestionRow; children?: ReactNode }) {
+  return (
+    <p className="meta">
+      <span className="num">{q.year}</span>
+      {q.exam && <span>{q.exam}</span>}
+      {q.subject_clean && <span>{q.subject_clean}</span>}
+      {q.topic_clean && <span>{q.topic_clean}</span>}
+      {q.has_image_ref && !q.images?.length && <span className="tag">Image missing</span>}
+      {children}
+    </p>
+  );
+}
+
+export function QuestionFigures({ q, className = "" }: { q: QuestionRow; className?: string }) {
+  if (!q.images?.length) return null;
+  return (
+    <div className="flex flex-wrap gap-3">
+      {q.images.map((src) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={src}
+          src={questionImageSrc(src)}
+          alt="Figure for this question"
+          loading="lazy"
+          className={`max-w-full rounded-xl border border-rule bg-white object-contain ${className}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** One question as a ruled row in a list. The stem is the link. */
+export function QuestionListItem({ q, meta }: { q: QuestionRow; meta?: ReactNode }) {
+  const options = questionOptions(q);
+  return (
+    <article className="grid gap-3 py-6">
+      <QuestionMeta q={q}>{meta}</QuestionMeta>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:gap-8">
+        <div className="grid content-start gap-3">
+          <h3 className="max-w-[72ch] whitespace-pre-line leading-normal">
+            <Link href={`/explore/${q.qid}`} className="row-link">
+              {q.question_text}
+            </Link>
+          </h3>
+          {options.length > 0 && (
+            <ul className="grid gap-x-8 gap-y-1 text-[0.9375rem] text-ink-2 sm:grid-cols-2">
+              {options.map((o) => (
+                <li key={o.key} className="grid grid-cols-[1.25rem_minmax(0,1fr)]">
+                  <span className="text-muted">{o.letter}</span>
+                  <span>{o.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-      )}
-      {options.length > 0 && (
-        <ul className="mt-3 space-y-1.5 text-sm">
-          {options.map((o) => {
-            const correct =
-              showAnswers &&
-              answer &&
-              (answer === o.key ||
-                answer === OPTION_KEYS[Number(o.key) - 1] ||
-                answer.toLowerCase() === (o.text || "").toLowerCase());
-            return (
-              <li
-                key={o.key}
-                className={`rounded-md border px-3 py-1.5 ${
-                  correct
-                    ? "border-[var(--accent)]/50 bg-[rgba(45,212,191,0.12)]"
-                    : "border-[var(--line)]"
-                }`}
-              >
-                <span className="mr-2 font-semibold text-[var(--muted)]">
-                  {String.fromCharCode(64 + Number(o.key))}.
-                </span>
-                {o.text}
-                {correct && (
-                  <span className="ml-2 text-xs font-semibold text-[var(--accent)]">
-                    Correct
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {showAnswers && !answer && options.length > 0 && (
-        <p className="mt-2 text-xs text-[var(--muted)]">Answer key not available for this stem.</p>
-      )}
-      {showAnswers && q.answer_note && (
-        <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">
-          <span className="font-semibold text-[var(--fg)]">Explanation. </span>
-          {q.answer_note}
+        <QuestionFigures q={q} className="max-h-44" />
+      </div>
+    </article>
+  );
+}
+
+/** A short row: year, tags and two lines of the stem. */
+export function QuestionBrief({ q, meta, answer }: { q: QuestionRow; meta?: ReactNode; answer?: boolean }) {
+  const correct = answer ? correctOption(q) : null;
+  return (
+    <article className="grid gap-1 py-4">
+      <p className="meta">
+        <span className="num">{q.year}</span>
+        {meta ?? <span>{q.topic_clean}</span>}
+      </p>
+      <h3 className="line-clamp-3 font-normal leading-normal">
+        <Link href={`/explore/${q.qid}`} className="row-link">
+          {q.question_text}
+        </Link>
+      </h3>
+      {correct && (
+        <p className="text-sm text-ink-2">
+          <span className="text-muted">Answer </span>
+          {correct.text}
         </p>
       )}
     </article>
   );
-
-  if (href) {
-    return (
-      <Link href={href} className="block transition hover:opacity-95">
-        {body}
-      </Link>
-    );
-  }
-  return body;
 }

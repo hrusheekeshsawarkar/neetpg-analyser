@@ -102,16 +102,16 @@ export function OverlapChord({ rows }: { rows: OverlapRow[] }) {
 
   if (!subjects.length) {
     return (
-      <div className="flex h-[480px] items-center justify-center text-sm text-[var(--muted)]">
-        No subject–subject overlaps.
+      <div className="flex h-[480px] items-center justify-center text-muted">
+        No subject pairs to show.
       </div>
     );
   }
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-[var(--line)] bg-[#08161b]">
+    <div className="relative overflow-hidden rounded-xl border border-rule">
       <svg
-        viewBox={`0 0 ${size} ${size}`}
+        viewBox={`-50 -50 ${size + 100} ${size + 100}`}
         className="mx-auto block h-[min(70vh,560px)] w-full max-w-[640px]"
         role="img"
         aria-label="Subject co-occurrence chord diagram"
@@ -123,9 +123,9 @@ export function OverlapChord({ rows }: { rows: OverlapRow[] }) {
             <path
               key={r.key}
               d={r.d}
-              fill="#2dd4bf"
+              fill="var(--color-accent)"
               fillOpacity={on ? 0.08 + 0.28 * (r.w / maxW) : 0.015}
-              stroke="#2dd4bf"
+              stroke="var(--color-accent)"
               strokeOpacity={on ? 0.35 * (r.w / maxW) : 0.03}
               strokeWidth={0.6}
               className="transition-opacity duration-200"
@@ -134,7 +134,7 @@ export function OverlapChord({ rows }: { rows: OverlapRow[] }) {
         })}
         {arcs.map((a) => {
           const active = focus === null || focus === a.i;
-          const labelR = R + 18;
+          const labelR = R + 12;
           const p = polar(cx, cy, labelR, a.mid);
           const rot = (a.mid * 180) / Math.PI;
           const flip = rot > 90 && rot < 270;
@@ -143,7 +143,7 @@ export function OverlapChord({ rows }: { rows: OverlapRow[] }) {
               <path
                 d={arcPath(cx, cy, R, a.a0, a.a1)}
                 fill="none"
-                stroke={focus === a.i ? "#f0b429" : "#3d9b94"}
+                stroke={focus === a.i ? "var(--color-accent)" : "var(--color-ink)"}
                 strokeWidth={focus === a.i ? 10 : 7}
                 strokeLinecap="butt"
                 opacity={active ? 1 : 0.2}
@@ -154,14 +154,14 @@ export function OverlapChord({ rows }: { rows: OverlapRow[] }) {
               <text
                 x={p.x}
                 y={p.y}
-                fill={active ? "#e8f2f4" : "#5f7a80"}
-                fontSize={11}
+                fill={active ? "var(--color-ink)" : "var(--color-muted)"}
+                fontSize={12}
                 fontWeight={focus === a.i ? 600 : 500}
-                textAnchor="middle"
+                textAnchor={flip ? "end" : "start"}
                 dominantBaseline="middle"
                 transform={`rotate(${flip ? rot + 180 : rot} ${p.x} ${p.y})`}
                 className="pointer-events-none select-none"
-                style={{ fontFamily: "var(--font-body), system-ui, sans-serif" }}
+                style={{ fontFamily: "var(--font-body)" }}
               >
                 {a.name.length > 14 ? a.name.slice(0, 13) + "…" : a.name}
               </text>
@@ -169,13 +169,14 @@ export function OverlapChord({ rows }: { rows: OverlapRow[] }) {
           );
         })}
       </svg>
-      <div className="border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--muted)]">
+      <div className="border-t border-rule px-4 py-3 text-sm text-muted">
         {focus === null ? (
-          <span>Hover a subject arc to isolate its co-occurrence ribbons.</span>
+          <span>Point at a subject to see only its ribbons.</span>
         ) : (
           <span>
-            <strong className="text-[var(--ink)]">{subjects[focus]}</strong>
-            {" · "}total pairwise weight {totals[focus]}
+            <strong className="text-ink">{subjects[focus]}</strong>
+            {": "}
+            {totals[focus]} shared questions across all pairs
           </span>
         )}
       </div>

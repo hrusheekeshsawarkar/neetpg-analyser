@@ -16,12 +16,9 @@ type PrioritiesShareProps = {
   kind: "priorities";
 };
 
-export function ShareCardButton(
-  props: (TopicShareProps | PrioritiesShareProps) & { compact?: boolean },
-) {
+export function ShareCardButton(props: TopicShareProps | PrioritiesShareProps) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const compact = props.compact ?? false;
 
   const ogPath =
     props.kind === "priorities"
@@ -67,11 +64,11 @@ export function ShareCardButton(
           title:
             props.kind === "priorities"
               ? "NEET PG Priorities"
-              : `${props.topic} — NEET PG Priorities`,
+              : `${props.topic} | NEET PG Priorities`,
           text:
             props.kind === "priorities"
               ? "Next-exam priority list from memory-based past papers"
-              : `${props.topic} (${props.subject}) — score ${props.score}`,
+              : `${props.topic} (${props.subject}), score ${props.score}`,
           url: props.kind === "priorities" ? window.location.origin + "/priorities" : url,
         });
         return;
@@ -82,36 +79,17 @@ export function ShareCardButton(
     await copyLink();
   }
 
-  const btn =
-    "rounded-md border border-[var(--line)] px-2.5 py-1 text-[11px] text-[var(--ink)] hover:border-[var(--accent)]/40 disabled:opacity-60";
-
   return (
-    <div className="inline-flex flex-wrap gap-1.5">
-      <button
-        type="button"
-        disabled={busy}
-        onClick={download}
-        className={
-          compact
-            ? btn
-            : "rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[#042f2e] disabled:opacity-60"
-        }
-      >
-        {busy ? "…" : compact ? "PNG" : "Download card"}
+    <div className="inline-flex flex-wrap gap-2">
+      <button type="button" disabled={busy} onClick={download} className="btn btn-primary">
+        {busy ? "Preparing" : "Download card"}
       </button>
-      <button type="button" onClick={shareNative} className={compact ? btn : `${btn} px-3 py-1.5 text-xs`}>
-        {copied ? "Copied" : "Share"}
+      <button type="button" onClick={shareNative} className="btn btn-quiet">
+        {copied ? "Link copied" : "Share"}
       </button>
-      {!compact && (
-        <a
-          href={ogPath}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-md border border-[var(--line)] px-3 py-1.5 text-xs text-[#c5d9de] hover:text-[var(--ink)]"
-        >
-          Preview
-        </a>
-      )}
+      <a href={ogPath} target="_blank" rel="noreferrer" className="btn btn-quiet">
+        Preview
+      </a>
     </div>
   );
 }

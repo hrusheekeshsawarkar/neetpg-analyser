@@ -13,7 +13,8 @@ export const maxDuration = 60;
 const MODEL = process.env.CHAT_MODEL || "anthropic/claude-haiku-5.5";
 /** Above the usual cost of one reply; the real cost replaces it afterwards. */
 const ESTIMATE_USD = 0.005;
-const MAX_REPLY_TOKENS = 1500;
+/** Includes the model's hidden thinking, which can use up a smaller limit and leave no answer. */
+const MAX_REPLY_TOKENS = 3000;
 const MAX_HISTORY = 10;
 const MAX_REPLY_CHARS = 6000;
 

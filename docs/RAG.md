@@ -100,6 +100,8 @@ Same HTTP contract; swap RPC for a service that does custom BM25 + medical synon
 
 - The browser sends only the `qid` and the messages. The question, key, recalled explanation, similar questions and topic year counts are loaded on the server.
 - The model may cite only the six similar questions it is given, as `[n]`; the panel drops any other number.
+- Similar questions without all four options are left out, since most are pages the PDF extraction scrambled. The model also gets none that depend on a figure, because it cannot see it.
+- A hint uses its own instructions and gets no past questions, notes or year counts.
 - No answer key: the reply opens with "Best answer:" and the panel labels it "AI answer, not verified".
 - A request for a hint adds `HINT_RULES`, which keep the answer out of the reply.
 - Limits: sign-in, `AI_CHAT_DAILY_LIMIT` messages per person, and the shared `AI_DAILY_BUDGET_USD`. The estimate is replaced by the real price after each reply.
